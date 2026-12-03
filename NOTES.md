@@ -37,3 +37,30 @@
 - Allure est installé dans une version précise (2.46.2), comme Hurl et JMeter au TP 3.
 - En passant : `securite-api` était rouge sur `main` dès le départ (alertes ZAP 10063,
   90004 et 10055, en-têtes du TP 3 incomplets). Corrigé dans `ServeurApi.envoyer`.
+
+## MED-403 - Observer l'API avec Prometheus
+
+- `monitoring/prometheus.yml` : cible `mediatheque-api`, `localhost:8080/metrics`, collectée
+  toutes les 5 s. Cible `UP` dans **Status → Target health**.
+- Charge : `perf/consultation.jmx`, 20 usagers pendant 120 s (environ 100 req/s visées).
+  JMeter annonce 29 % d'erreurs : ce sont toutes des **404** (codes de documents tirés au
+  hasard, certains n'existent pas), aucune 5xx. L'API n'est pas en cause.
+
+| Mesure | Requête PromQL | Valeur pendant la charge |
+|---|---|---|
+| Débit | `sum(rate(mediatheque_http_requests_total[1m]))` | 74,7 req/s (51,9 en 200, 22,6 en 404) |
+| Taux d'erreurs | `sum(rate(mediatheque_http_requests_total{status=~"5.."}[1m])) / sum(rate(mediatheque_http_requests_total[1m])) or vector(0)` | 0 (aucune série 5xx : sans `or vector(0)`, le résultat est vide) |
+| P95 | `histogram_quantile(0.95, sum by (le) (rate(mediatheque_http_request_duration_seconds_bucket[1m])))` | 8,5 ms |
+
+- **Séries `mediatheque_http_*`** (`count({__name__=~"mediatheque_http.*"})`) : **167 790**
+  après une seule charge de 2 minutes, avant correction ; **31** après, et stable d'une
+  charge à l'autre. **Status → TSDB status** : l'étiquette `path` avait 11 186 valeurs.
+- **Cause** : `path` contenait le chemin complet, code du document compris
+  (`/api/documents/L-01234`). Chaque document consulté créait ses séries, multipliées par
+  les seaux (`le`) de l'histogramme : 134 232 séries pour `..._bucket` seul. Chaque série ne
+  recevait qu'un ou deux échantillons, donc le débit calculé par `rate()` paraissait trop faible.
+- **Corrigé** : `ServeurApi.route()` donne le gabarit de la route (`/api/documents/{code}`),
+  les chemins inconnus vont sous `autre`. `RouteTest` vérifie qu'aucun identifiant n'entre
+  dans l'étiquette.
+- Piège Windows : supprimer `data/` pendant que Prometheus tourne la laisse à moitié
+  effacée, et Prometheus refuse ensuite de démarrer. Toujours l'arrêter avant.
