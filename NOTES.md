@@ -69,3 +69,38 @@ la charge.
   dans l'étiquette.
 - Piège Windows : supprimer `data/` pendant que Prometheus tourne la laisse à moitié
   effacée, et Prometheus refuse ensuite de démarrer. Toujours l'arrêter avant.
+
+## MED-404 - Un tableau de bord et une alerte
+
+- **Tableau de bord** « API de la médiathèque » : débit par route, taux d'erreurs 5xx,
+  P95 par route (légende `{{path}}`). Construit dans Grafana, exporté en JSON dans
+  `monitoring/grafana/dashboards/api-mediatheque.json`, source de données désignée par son
+  uid `prometheus`.
+- **Alerte** « Recherche lente (P95 > 300 ms) » : P95 de `path="/api/documents"` au-dessus
+  de 0,3 s pendant 1 minute, évaluée toutes les 10 s. Pas de donnée : Normal (pas de
+  recherche la nuit) ; erreur d'exécution : Error. Exportée en YAML dans
+  `monitoring/grafana/provisioning/alerting/recherche-lente.yml`. À corriger après
+  l'export : le dossier était vide (`folder: ""`), et l'uid aléatoire a été remplacé.
+- **Rechargés depuis le dépôt** : règle et tableau de bord supprimés dans Grafana, puis
+  Grafana redémarré. Les deux reviennent, la règle avec la provenance `file`.
+- **Régression du TP 3** (branche `regression-tp3`, jamais mergée : `synchronized` et titres
+  recalculés) sous `perf/recherche.jmx`, 20 usagers :
+
+| Heure | État de l'alerte | P95 de la recherche | Débit |
+|---|---|---|---|
+| 14:32 | Pending | 975 ms | 30 req/s |
+| 14:33:00 | **Firing** | 975 ms | 30 req/s |
+| 14:39:33 (API corrigée, même charge) | Normal | 29 ms | jusqu'à 240 req/s |
+
+- Au redémarrage de l'API corrigée, le P95 a dépassé 300 ms pendant 40 s (démarrage, Java
+  qui chauffe) : moins que la minute d'attente, l'alerte n'a pas sonné. C'est le rôle de
+  `for: 1m`.
+- **Pièges rencontrés** : Grafana lancé depuis `C:\outils` cherche sa configuration au
+  mauvais endroit (`$PWD`), il faut le lancer depuis le dépôt. Prometheus arrêté : la
+  règle passe en **Error**, et c'est voulu (avec « Normal », la panne passerait inaperçue).
+  Charge terminée : la règle repasse en **Normal** faute de données, même avec l'API lente.
+  Une alerte qui se tait ne prouve pas que le problème est réglé.
+- **Débrief** : avec cette alerte, l'équipe aurait vu la régression du TP 3 une minute
+  après la mise en production, au lieu de Nadia le samedi suivant. Le seuil de 300 ms vient
+  du contrat (docs/API.md) : la même exigence est testée dans la CI au TP 3 et surveillée en
+  production ici.
