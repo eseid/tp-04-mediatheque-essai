@@ -48,9 +48,14 @@
 
 | Mesure | Requête PromQL | Valeur pendant la charge |
 |---|---|---|
-| Débit | `sum(rate(mediatheque_http_requests_total[1m]))` | 74,7 req/s (51,9 en 200, 22,6 en 404) |
-| Taux d'erreurs | `sum(rate(mediatheque_http_requests_total{status=~"5.."}[1m])) / sum(rate(mediatheque_http_requests_total[1m])) or vector(0)` | 0 (aucune série 5xx : sans `or vector(0)`, le résultat est vide) |
-| P95 | `histogram_quantile(0.95, sum by (le) (rate(mediatheque_http_request_duration_seconds_bucket[1m])))` | 8,5 ms |
+| Débit | `sum(rate(mediatheque_http_requests_total[1m]))` | 100,2 req/s au plateau (20 usagers × 5 req/s) |
+| Taux d'erreurs (5xx) | `sum(rate(mediatheque_http_requests_total{status=~"5.."}[1m])) / sum(rate(mediatheque_http_requests_total[1m])) or vector(0)` | 0 : aucune série 5xx. Sans `or vector(0)`, le résultat est vide au lieu de 0 |
+| P95 | `histogram_quantile(0.95, sum by (le) (rate(mediatheque_http_request_duration_seconds_bucket[1m])))` | environ 8 ms (pic de 90 ms au démarrage, Java qui chauffe) |
+
+Les 404 (32 % des requêtes) sont des erreurs du client, pas du serveur :
+`sum(rate(mediatheque_http_requests_total{status=~"4.."}[1m])) / sum(rate(mediatheque_http_requests_total[1m]))`
+donne 0,32. Dans l'onglet **Graph**, le débit se lit sur le plateau, sans viser le milieu de
+la charge.
 
 - **Séries `mediatheque_http_*`** (`count({__name__=~"mediatheque_http.*"})`) : **167 790**
   après une seule charge de 2 minutes, avant correction ; **31** après, et stable d'une
