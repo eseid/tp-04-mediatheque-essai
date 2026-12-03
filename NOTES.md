@@ -104,3 +104,17 @@ la charge.
   après la mise en production, au lieu de Nadia le samedi suivant. Le seuil de 300 ms vient
   du contrat (docs/API.md) : la même exigence est testée dans la CI au TP 3 et surveillée en
   production ici.
+
+## MED-405 (bonus) - La matrice de traçabilité
+
+- `scripts/tracabilite.sh` lit les règles dans `docs/SPEC_RESERVATION.md` (lignes
+  `- **R1.** ...`), pas recopiées à la main, et les résultats Allure du run avec `jq`
+  (étiquette `story`). Une ligne par règle : nombre de tests, réussis, en échec, état.
+- Deux steps dans `tests-unitaires` (Ubuntu, même si des tests échouent) : la matrice
+  dans le résumé du run (`$GITHUB_STEP_SUMMARY`), et l'artefact `tracabilite`.
+- Résultat dans la CI : R1 à R9 ✅, avec 3, 2, 3, 1, 1, 2, 1, 2, 1 tests (le test R4/R5
+  compte pour les deux règles). Vérifié en local : une règle sans test sort en
+  « ❌ aucun test ».
+- **Débrief : qui la lit ?** Ceux qui ne lisent pas le code : Nadia, le chef de projet, un
+  auditeur. Ils voient d'un coup d'œil quelle règle métier est testée et tenue. Une règle
+  ajoutée à la spec sans test sort en ❌ au run suivant, sans relecture humaine.
