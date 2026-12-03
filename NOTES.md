@@ -19,3 +19,11 @@
 - **Corrigé** : test paramétré sur `ADULTE` et `ETUDIANT` (`@EnumSource`), le cas `ENFANT`
   a déjà son test. `rerunFailingTestsCount` supprimé. Après correction : 45 tests × 5
   lancements, aucun échec, aucune relance.
+
+## MED-402 - Un historique entre deux runs
+
+- `tests-unitaires` (Ubuntu seulement, même si des tests échouent) garde
+  `target/allure-results` comme artefact. Le job `rapport-allure`, sur chaque push sur
+  `main`, le récupère, installe Allure 2.46.2, lance `allure generate` et publie le
+  rapport sur GitHub Pages : https://eseid.github.io/tp-04-mediatheque-essai/
+- Après le premier rapport, le graphique **Trend** n'a qu'un point.
