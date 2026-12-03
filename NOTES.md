@@ -26,4 +26,14 @@
   `target/allure-results` comme artefact. Le job `rapport-allure`, sur chaque push sur
   `main`, le récupère, installe Allure 2.46.2, lance `allure generate` et publie le
   rapport sur GitHub Pages : https://eseid.github.io/tp-04-mediatheque-essai/
-- Après le premier rapport, le graphique **Trend** n'a qu'un point.
+- **Trend** : après trois pushs sur `main`, toujours **un seul point**. Le runner est neuf
+  à chaque run, et `allure generate` construit la tendance à partir d'un dossier
+  `history/` qu'il cherche dans les résultats : il n'y en avait pas, chaque rapport
+  repartait de zéro et remplaçait le précédent sur Pages.
+- **Corrigé** : un step récupère le `history/` du rapport publié
+  (`${{ steps.pages.outputs.base_url }}/history/`) et le met dans
+  `allure-results/history/` avant `allure generate`. Au premier run, rien n'est publié :
+  le step continue sans. Ensuite : 2 points, puis 3 points au push suivant.
+- Allure est installé dans une version précise (2.46.2), comme Hurl et JMeter au TP 3.
+- En passant : `securite-api` était rouge sur `main` dès le départ (alertes ZAP 10063,
+  90004 et 10055, en-têtes du TP 3 incomplets). Corrigé dans `ServeurApi.envoyer`.
